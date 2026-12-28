@@ -23,15 +23,18 @@ Never hide sub-features inside a summary sentence:
 - **Numeric Ranges & Limits**: Record `min`, `max`, `step`, `default`, and overflow/eviction rules for every slider, list, or saved collection.
 - **Conflict Precedence**: Whenever two modes, settings, or host options can collide, state clearly which one wins and what fallback applies when an option is disabled or invalid.
 
-## 4. Visual UX and Mandatory Screenshot Gate
+## 4. Visual UX and Precision Screenshot Annotation Protocol
 
-Follow this source-of-truth hierarchy:
+Follow this exact workflow for dimensions, colors, and annotated screenshots:
 
-1. **Extract exact values from code and resources**: Pull explicit width, height, constraints, padding, margin, radius, shadow, typography, and light/dark colors from code and resource tables.
-2. **Enforce annotated screenshots for UI domains**: List every distinct layout mode, key state, and popup under `Required Screenshots`.
-   - When screenshots are provided: run `scripts/annotate_screenshot.py` to add numbered callouts (`1`, `2`, `3`) mapped 1-to-1 to the visual table and embed them in the spec.
-   - When screenshots are missing: tag each missing view `[NEEDS_SCREENSHOT]` and explicitly ask the user for them in Phase 3. Never mark a UI domain `LOCKED` without embedded screenshots unless the user explicitly replies to skip (`[VISUAL_SKIPPED]`).
-3. **Dynamic sizes**: For dynamically computed sizes (`flex`, `auto`, system default height), mark `[UNKNOWN]` and request a Layout Inspector reading only if exact pixel parity matters. Never eyeball pixels from screenshots.
+1. **Extract exact values from code and resources**: Pull explicit width, height, constraints, padding, margin, radius, shadow, typography, and light/dark colors from code and resource tables. Never eyeball pixel sizes from screenshots, and never use AI image generation to redraw real UI screenshots.
+2. **Grid-assisted coordinate reading (`--grid`)**: Before writing `callouts.json`, run `python3 scripts/annotate_screenshot.py --grid <raw.png> <tmp_grid.png>` and inspect `<tmp_grid.png>` to read accurate `0.0-1.0` normalized coordinates.
+3. **Choose the right annotation primitive**:
+   - Use **`pointer`** (`{"id": 1, "target": [tx, ty], "badge": [bx, by]}`) for **rotated/angled elements, radial/arc controls, small icons, and dense toolbars**, placing the badge in nearby whitespace with a leader line pointing directly to the element center.
+   - Use **`polygon`** (`{"id": 2, "polygon": [[x1,y1], ...]}`) for angled or rotated containers/sectors.
+   - Use **`box`** (`{"id": 3, "box": [x1, y1, x2, y2]}`) only for clean, axis-aligned rectangular containers or menu sections.
+4. **Mandatory visual self-check and cleanup**: Open and visually inspect the rendered annotated PNG. If any box or pointer misses its target or overlaps text/other badges, adjust `callouts.json` and re-run (up to 2 refinement passes). Delete `<tmp_grid.png>` once verified.
+5. **Missing screenshots & dynamic sizes**: Tag missing UI views `[NEEDS_SCREENSHOT]` and request them in Phase 3 (never lock without embedded visuals unless `[VISUAL_SKIPPED]` is confirmed). Mark dynamically computed sizes `[UNKNOWN]` for Layout Inspector verification if exact parity is required.
 
 ## 5. Six-State Coverage and Interruption Check
 
