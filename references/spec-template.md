@@ -1,6 +1,6 @@
 # Specification Templates
 
-Use these language-agnostic templates during Phases 1, 2, and 4 of `project-spec-discovery`. Keep all working files under `specs/` so multi-turn audits share a single source of truth.
+Use these language-agnostic templates during Phases 1, 2, and 4 of `spec-discovery`. Keep all working files under `specs/` so multi-turn audits share a single source of truth.
 
 ## Directory Layout
 
