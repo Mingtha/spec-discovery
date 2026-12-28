@@ -1,62 +1,42 @@
-# UI/UX, Visual Extraction, and Messy Code Audit Checklist
+# Business, UI/UX, and Legacy Audit Checklist
 
-Load this checklist during Phase 2 whenever auditing UI-heavy modules or tangled legacy codebases.
+Load this checklist during Phase 2 for every business domain.
 
-## 1. Anti-Vagueness Check for Constants and Rules
+## 1. Business-First Separation Check
 
-Before finalizing any rule, verify there are no unquantified placeholders:
+Before presenting a domain spec, audit your prose:
 
-- **Exact Thresholds & Breakpoints**: Record exact numbers, units (`px`, `vp`, `dp`, `pt`, `%`, `ms`), and boundary operators (`<` vs `<=`).
-- **Numeric Ranges & Limits**: For sliders, steppers, counters, lists, or caches, record `min`, `max`, `step`, `default`, and overflow/eviction rules.
-- **Contract Conflicts**: Whenever two config flags, props, or modes can collide, check branch order and record which one wins plus invalid-input fallbacks.
+- **Describe behavior from the user and caller perspective**: Say "When the user drags past the edge, the panel collapses into a corner pill" instead of "PanGesture.onActionUpdate calls expandedOverLimit() and sets doShowMinTool=true".
+- **Isolate internal plumbing**: Move framework state keys (`AppStorage`, Redux, MobX), singleton maps, gesture-listener wiring, `setTimeout`/`setInterval` hacks, `try-catch` fallbacks, and telemetry hooks into `specs/99-legacy-migration-notes.md`. Keep only `file:line` in the Evidence column of business tables.
 
-## 2. Visual UX and Design Token Extraction Rules
+## 2. Secondary UI and Sub-View Completeness Check
 
-Follow this strict source-of-truth hierarchy for dimensions, spacing, radii, typography, and colors:
+Never hide sub-features inside a summary line:
 
-1. **Primary source (Code & Resource Tables)**: Extract explicit width, height, min/max constraints, padding, margin, border radius, shadow/elevation, font size/weight/line-height, and color values from component code and resource files (resolving token references to hex/RGBA for both light and dark themes). Mark `[CONFIRMED]`.
-2. **Visual anchoring (`scripts/annotate_screenshot.py`)**: Pair each screen, layout mode, or popup with an annotated screenshot carrying numbered callouts (`1`, `2`, `3`) mapped 1-to-1 to rows in the visual spec table. Use screenshots to verify layout hierarchy and clipping, never to eyeball pixel measurements.
-3. **Runtime / Inspector fallback**: When a dimension or color is dynamically computed (`flex`, `layoutWeight`, `auto`, system default height, runtime theme override), do not guess a number. Mark `[UNKNOWN]` and request a Layout Inspector reading only if exact pixel parity is needed.
-4. **Inconsistency spotting**: Flag near-duplicate hardcoded values (such as `#333333` vs `#323232` or `13vp` vs `12vp`) as `[INFERRED]` so the user can decide whether to normalize them into design tokens (`[FIX]`).
+- Inventory every dialog, popover, dropdown menu, sheet, tab, and sub-tool owned by the domain.
+- For each sub-view, explicitly document: trigger/dismiss rule, every visible control or option, exact min/max/step/default values, special business rules (e.g., max favorites, eviction policy, first-time onboarding tips), and visual layout.
 
-## 3. End-to-End Causal Chain Check
+## 3. Anti-Vagueness Check for Constants and Rules
 
-For every primary user interaction, verify all 4 hops across files:
+- **Exact Thresholds & Breakpoints**: Record exact numbers, units (`vp`, `dp`, `px`, `pt`, `%`, `ms`), and boundary operators (`<` vs `<=`).
+- **Numeric Ranges & Limits**: Record `min`, `max`, `step`, `default`, and overflow/eviction rules for every slider, list, or cache.
+- **Contract Precedence**: Whenever two config flags, props, or modes can collide, check branch order and record which wins plus invalid-input fallbacks.
 
-- **Hop 1 (Trigger)**: Tap, gesture, shortcut, hardware event, or external API call.
-- **Hop 2 (State Mutation)**: Local component state, parent two-way binding, global store, or singleton update.
-- **Hop 3 (Side Effects)**: Calls to rendering/business engines, network APIs, local persistence, native bridges, or global event bus broadcasts.
-- **Hop 4 (Downstream Feedback)**: Listeners in other modules, modal dismissals, focus changes, or state flowing back from an engine/service to update UI controls.
+## 4. Visual UX and Mandatory Screenshot Gate
 
-## 4. Six-State UI Completeness Check
+Follow this source-of-truth hierarchy:
 
-Verify how each screen and interactive component handles:
+1. **Code & Resource Tables (Exact Values)**: Extract explicit width, height, constraints, padding, margin, radius, shadow, typography, and light/dark colors from code and resource files. Mark `[CONFIRMED]`.
+2. **Annotated Screenshots (Mandatory for UI Domains)**: List every distinct layout mode, key state, and popup under `Required Screenshots`.
+   - If screenshots are available: run `scripts/annotate_screenshot.py` to add numbered callouts (`1`, `2`, `3`) mapped 1-to-1 to the visual table and embed them in the spec.
+   - If screenshots are missing: tag each missing view `[NEEDS_SCREENSHOT]` and explicitly ask the user for them in Phase 3. Never mark a UI domain `LOCKED` without embedded screenshots unless the user explicitly replies to skip (`[VISUAL_SKIPPED]`).
+3. **Runtime / Inspector Fallback**: For dynamically computed sizes (`flex`, `layoutWeight`, `auto`, system defaults), mark `[UNKNOWN]` and ask for a Layout Inspector value only when exact pixel parity matters. Never eyeball pixels from screenshots.
+4. **Token Inconsistency Spotting**: Flag near-duplicate hardcoded colors or spacings (e.g., `#333333` vs `#323232`) as `[INFERRED]` so the user can decide whether to normalize (`[FIX]`).
 
-- **Default / Populated**: Normal data, extreme text lengths (truncation, wrapping), and large item counts.
-- **Loading**: Initial skeleton/spinner, pull-to-refresh, pagination load-more, and submission spinners.
-- **Empty**: Zero-data view, empty search results, and cleared filter states.
-- **Error**: Network failure, timeout, permission denied, and partial failure (retry vs. toast vs. silent fail).
-- **Disabled / Read-Only**: Visual dimming, tap suppression, and reason display when actions are blocked.
-- **Boundary / Overflow**: Small/large viewports, orientation changes, foldables, safe areas/notches, dark mode, and system font scaling.
+## 5. Six-State Coverage and Concurrency Check
 
-If a state is missing in code, explicitly mark it as missing rather than omitting it.
+Verify each view handles:
 
-## 5. Interaction, Concurrency, and Interruption Check
-
-Check for subtle UX behaviors and overlapping events that commonly break during refactoring:
-
-- **Input & Form UX**: Focus order, keyboard avoidance/dismissal, real-time vs. on-submit validation, unsaved-change exit prompts.
-- **Rapid / Concurrent Actions**: Debounce, throttle, duplicate-submit locks, optimistic updates, and failure rollback.
-- **Gestures & Scroll**: Nested scrolling, drag-and-drop snap thresholds, swipe actions, long-press menus, hover vs. selected state priority.
-- **Hardware & System Events**: Keyboard shortcuts (and focus prerequisites), pointer/touch/stylus differentiation, hardware back interception, peripheral connect/disconnect triggers.
-- **Interruptions & Collisions**: Screen resize, orientation flip, screen lock, app backgrounding, or external API commands arriving mid-drag, mid-edit, or while a popup/overlay is open.
-- **Overlay & Modal Rules**: Z-index stacking order, mutual exclusion between popups, adaptive anchor/flip direction near viewport edges.
-
-## 6. Messy Code Smell Radar (Flag as `[INFERRED]` or `[UNKNOWN]`)
-
-- **Timing Hacks**: `setTimeout`, `nextTick`, `requestAnimationFrame`, or arbitrary sleep delays used to patch render order or race conditions.
-- **Magic Numbers & Hardcoded Strings**: Unexplained pixel offsets, status codes, array indices, or hidden feature flags.
-- **Hidden State Coupling**: Global event buses, singletons mutated inside render/build functions, or two-way bindings bouncing updates between parent and child.
-- **Silent Failure Paths**: Empty `catch` blocks, swallowed promises, or fallback defaults masking schema changes.
-- **Platform / Native Bridges**: Calls into OS APIs, WebView bridges, native modules, or undocumented SDK callbacks.
-- **Side-Channel Requirements**: Telemetry/analytics events, exposure logging, or A/B test branches stakeholders still rely on.
+- **Six States**: Default, Loading, Empty, Error, Disabled/Read-Only, and Boundary/Overflow (small/large viewports, orientation, foldables, safe areas, dark mode, RTL, font scaling). Explicitly note missing states.
+- **Concurrency & Interruptions**: Overlapping gestures, rapid taps (debounce/throttle), popup mutual exclusion, keyboard/stylus/hardware shortcuts, and system interruptions (resize, rotation, screen lock, app backgrounding, external commands).
+- **Hidden Cross-File Side Effects**: Trace `Trigger -> State Change -> External/Engine/Storage Side Effect -> Downstream UI Update` across files, then express the resulting rule in plain business language.
