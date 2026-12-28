@@ -25,7 +25,7 @@ spec-discovery/
 │   ├── spec-template.md             # 功能域索引、全局规则、域审查稿与正式稿模板
 │   └── ux-ui-checklist.md           # 纯业务语言检查、二级界面展开、视觉门禁、六态与并发排查清单
 └── scripts/
-    ├── annotate_screenshot.py       # 给 UI 截图自动叠加编号气泡与选区框
+    ├── annotate_screenshot.py       # 给 UI 截图自动叠加辅助网格、编号气泡、引出线、多边形与选区框
     └── lint_spec.py                 # 规格文档自动质检（模糊词 / 源码泄露检查 / TBD / 配图门禁 / 覆盖门禁）
 ```
 
@@ -69,17 +69,29 @@ gh repo clone Mingtha/spec-discovery
 依赖：Pillow（`pip install pillow`）
 
 ```bash
+# 第一步：叠加 0.0–1.0 辅助坐标网格，用于精确读取归一化坐标（用完后删除）
+python3 scripts/annotate_screenshot.py --grid input.png tmp_grid.png
+
+# 第二步：在干净原图上渲染最终标注（支持引出线 / 旋转多边形 / 矩形框 / 圆点编号）
 python3 scripts/annotate_screenshot.py input.png callouts.json specs/assets/page-annotated.png
 ```
 
-`callouts.json` 示例（支持像素整数或 `[0.0, 1.0]` 归一化坐标）：
+`callouts.json` 示例（支持 `[0.0, 1.0]` 归一化坐标或大于 `1` 的像素整数）：
 
 ```json
 [
-  {"id": 1, "box": [20, 40, 320, 100], "label": "Header Bar"},
-  {"id": 2, "point": [0.5, 0.85], "label": "Primary CTA"}
+  {"id": 1, "target": [0.42, 0.65], "badge": [0.18, 0.52], "label": "Rotated Button"},
+  {"id": 2, "polygon": [[0.3, 0.2], [0.6, 0.25], [0.55, 0.45], [0.25, 0.4]], "badge": [0.22, 0.22]},
+  {"id": 3, "box": [0.05, 0.05, 0.95, 0.18], "label": "Header Bar"},
+  {"id": 4, "point": [0.5, 0.85], "label": "Primary CTA"}
 ]
 ```
+
+- **`pointer`（`target` + `badge`）**：引出线模式，适合旋转、弧形、小图标或密集工具栏元素，将编号气泡放在附近留白处并用引出线精确指向目标中心。
+- **`polygon`（多边形顶点）**：适合倾斜、旋转容器或扇形区域。
+- **`box`（轴对齐矩形框）**：仅适合规整的水平/垂直矩形容器或菜单区块。
+- **`point`（圆点编号）**：仅在目标坐标处放置简单编号气泡。
+- **标注后复看纠偏与清理**：渲染完成后必须打开并目视检查输出图片；若任意标注框或引出线偏离目标、或遮挡文字/气泡，应调整 `callouts.json` 并重新运行（最多 2 轮纠偏）。确认无误后删除临时网格图 `tmp_grid.png`。
 
 ### 2. 规格文档质检（`scripts/lint_spec.py`）
 
