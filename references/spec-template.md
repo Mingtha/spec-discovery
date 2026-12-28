@@ -1,172 +1,176 @@
 # Specification Templates
 
-Use these language-agnostic templates during Phases 1, 2, and 4 of `spec-discovery`. Keep all working files under `specs/` so multi-turn audits share a single source of truth.
+Use these language-agnostic templates during Phases 1, 2, and 4 of `spec-discovery`. Keep business/UX specifications clean and isolate old implementation details into `99-legacy-migration-notes.md`.
 
 ## Directory Layout
 
 ```text
 specs/
-├── 00-project-overview.md   # Architecture map and module status tracker
-├── 01-global-rules.md       # Cross-module invariants and shared glossary
-├── 02-design-tokens.md      # Unified color, spacing, radius, and typography tokens
-├── assets/                  # Annotated UX screenshots (<module>-<state>-annotated.png)
-├── modules/
-│   └── <module>-spec.md     # Working Audit Draft per module (with tags and citations)
-└── FINAL-SPEC.md            # Clean Handoff Spec (generated in Phase 4)
+├── 00-feature-map.md           # Business domain index, 100% file coverage, status tracker
+├── 01-global-rules.md          # Business glossary, cross-domain invariants, persistence list
+├── 02-design-tokens.md         # Dimensions, spacing, radii, typography, ranges, light/dark colors
+├── 99-legacy-migration-notes.md # Isolated appendix: internal state wiring, hacks, bridges, dead code
+├── assets/                     # Annotated UX screenshots (<domain>-<view>-annotated.png)
+├── domains/
+│   └── <domain>-spec.md        # Working Audit Draft per business domain
+└── FINAL-SPEC.md               # Clean Handoff Spec (generated only when 100% domains are LOCKED)
 ```
 
-## 1. Project Overview Map (`specs/00-project-overview.md`)
+## 1. Feature Map and File Coverage (`specs/00-feature-map.md`)
 
 ```markdown
-# Project Overview and Audit Index
+# Feature Map and Audit Index
 
-## Architecture Summary
+- **Target Scope**: `<root directory or repository>`
+- **Default Layout Unit**: `<vp / dp / px / pt>`
+- **UI Framework & Tech Stack**: `<framework / language>`
 
-- Tech stack and UI framework:
-- Default layout unit (e.g., `vp`, `dp`, `px`, `pt`):
-- Entry points and lifecycle hooks:
-- Routing, navigation, and layout modes:
-- Global state stores and event buses:
-- Resource and design token locations:
-- External boundaries (APIs, persistence, native/platform bridges, third-party SDKs):
+## Business Domain Audit Tracker (100% Scope Coverage)
 
-## Cross-Cutting Risks and Implicit Coupling
+| # | Business Domain | Covered Sub-Views / Popups | Mapped Source Files / Directories | Visual Status | Status | Open Questions |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Layout & Display Modes | Expanded, Compact, Floating, Collapsed | `src/shell/*` | `[NEEDS_SCREENSHOT]` | `PENDING` | 0 |
+| 2 | Core Feature A | Main Panel, Detail Popover, Sub-Menu | `src/features/a/*` | `[NEEDS_SCREENSHOT]` | `PENDING` | 0 |
 
-| Risk / Pattern | Location | Impact on Refactoring | Confidence |
+## Unmapped / Suspected Dead Files
+
+| File / Symbol | Reason Suspected Unused | Confidence | Decision |
 | --- | --- | --- | --- |
-| Example: Global event bus for auth expiry | `src/utils/bus.ts:14` | Hidden cross-screen side effects | `[INFERRED]` |
-
-## Module Audit Tracker
-
-| # | Module / Screen / Component Group | Key Files | Status | Open Questions |
-| --- | --- | --- | --- | --- |
-| 1 | App Shell & Layout Modes | `src/shell/*` | `PENDING` | 0 |
-| 2 | Core Flow A | `src/features/a/*` | `PENDING` | 0 |
-
-## Suspected Dead Code or Unreachable Routes
-
-- `path/to/file`: Reason suspected unused `[UNKNOWN]` `[TBD]`
+| `src/legacy/old.ts` | No inbound references in target scope | `[UNKNOWN]` | `[TBD]` |
 ```
 
-## 2. Global Rules and Glossary (`specs/01-global-rules.md`)
+## 2. Global Business Rules and Glossary (`specs/01-global-rules.md`)
 
 ```markdown
-# Global Rules and Glossary
+# Global Business Rules and Glossary
 
-## Glossary
+## Business Glossary
 
-| Term | Code Symbol / Class | Definition |
+| Business Term | Code Symbol (Reference) | Meaning |
 | --- | --- | --- |
-| Example: Compact Mode | `LayoutMode.COMPACT` | Viewport short edge `<= 600vp` |
+| Compact Mode | `LayoutMode.COMPACT` | Activated when viewport short edge `<= 600vp` |
 
-## Cross-Module Invariants
+## Cross-Domain Business Invariants
 
-| Rule | Trigger | Required Behavior | Evidence | Decision |
+| Rule | Trigger | Required User/System Behavior | Evidence | Decision |
 | --- | --- | --- | --- | --- |
-| Modal mutual exclusion | Opening any secondary popover | Close all other open popovers first | `PopupMgr.ts:44` | `[KEEP]` |
+| Popup mutual exclusion | Opening any secondary popup | Automatically closes any other open popup | `PopupMgr.ts:44` | `[KEEP]` |
+
+## Business Persistence Requirements
+
+| Persisted Data | What Restores on Restart | Default | Scope (Global / Per-Item / Session) | Evidence | Decision |
+| --- | --- | --- | --- | --- | --- |
+| Active tool & parameters | Restores last non-temporary tool and its settings | Primary default tool | Global | `Store.ts:340` | `[KEEP]` |
 ```
 
-## 3. Module Working Audit Spec (`specs/modules/<module>-spec.md`)
+## 3. Business Domain Spec (`specs/domains/<domain>-spec.md`)
 
 ```markdown
-# Module Spec: <Module Name>
+# Domain Spec: <Business Domain Name>
 
 - **Status**: `DRAFT` / `LOCKED`
-- **Source Files**: `path/to/main`, `path/to/resources`
-- **Entry Points**: Routes, deep links, or parent containers mounting this module
-- **Dependencies**: Global stores, APIs, native bridges, shared components
+- **Covered Views / Popups**: List every screen, panel, popup, and menu covered here
+- **Source Files**: `path/to/files`
 
-## 1. External Contracts and Conflict Precedence
+## 1. External Contracts and Precedence (If Exposed)
 
-### Inputs / Config (Props)
+| Type | Name | Signature / Type | Default | Fallback / Conflict Precedence | Evidence | Confidence | Decision |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Config | `themeMode` | `'light' \| 'dark' \| 'auto'` | `'auto'` | Fixed dark flag overrides `themeMode` | `Config.ts:12` | `[CONFIRMED]` | `[TBD]` |
+| Event | `onModeChange` | `(mode) => void` | - | Emitted after layout mode settles | `Shell.ts:88` | `[CONFIRMED]` | `[TBD]` |
 
-| Name | Type | Default | Fallback / Edge Behavior | Evidence | Confidence | Decision |
-| --- | --- | --- | --- | --- | --- | --- |
-| `themeMode` | `'light' \| 'dark' \| 'auto'` | `'auto'` | Invalid value falls back to `'auto'` | `Config.ts:12` | `[CONFIRMED]` | `[TBD]` |
+## 2. Business Capabilities and User Flows
 
-### Events / Callbacks and Imperative APIs
+Write in clear product/business language (no internal framework plumbing; put internal state/hack details in `99-legacy-migration-notes.md`).
 
-| Direction | Name | Payload / Signature | Trigger Condition | Evidence | Confidence |
-| --- | --- | --- | --- | --- | --- |
-| Outbound Event | `onStateChange` | `(state: State) => void` | Fired after internal state settles | `Main.ts:88` | `[CONFIRMED]` |
-| Inbound Command | `collapse()` | `() => void` | Forces collapsed layout | `Controller.ts:45` | `[CONFIRMED]` |
+### Capability / Flow: <Name>
 
-### Parameter and Rule Precedence
-
-- When `A` and `B` conflict: `A` overrides `B` (`file:line`) `[CONFIRMED]` `[TBD]`
-
-## 2. Functional User Flows and Causal Chains
-
-### Flow: <Flow Name>
-
-- **Trigger & Preconditions**:
-- **Exact Constants / Thresholds**:
+- **Entry & Preconditions**:
+- **Exact Rules, Ranges & Thresholds**:
   - Breakpoint: `<= 600vp` (`Layout.ts:31`) `[CONFIRMED]` `[TBD]`
-- **End-to-End Causal Chain**:
-  1. **UI Trigger**: User taps primary button (`View.ts:52`) `[CONFIRMED]` `[TBD]`
-  2. **State Mutation**: Updates `activeTab` in global store (`Store.ts:19`) `[CONFIRMED]` `[TBD]`
-  3. **Side Effects**: Syncs to engine and writes `last_tab` to storage (`Engine.ts:74`, `Persist.ts:30`) `[CONFIRMED]` `[TBD]`
-  4. **Downstream UI Feedback**: Dismisses open popover and highlights new tab (`Popup.ts:88`) `[CONFIRMED]` `[TBD]`
-- **Error & Fallback Handling**:
+- **User-Visible Behavior**:
+  1. When user does X, system responds with Y (`View.ts:52`) `[CONFIRMED]` `[TBD]`
+  2. Cross-module side effect: automatically updates Z (`Sync.ts:74`) `[CONFIRMED]` `[TBD]`
+- **Error & Edge Behavior**:
   - ...
 
-## 3. Visual UX Specification and Annotated Layout
+### Secondary Popups / Sub-Panels (Expand Every Sub-View)
 
-### Annotated Visual Anchor
+#### Popup / Menu: <Sub-View Name>
 
-- **Screenshot**: `../assets/<module>-<state>-annotated.png` (generated via `scripts/annotate_screenshot.py`)
-- **Callout Map**: `[1]` Root Container, `[2]` Header Title, `[3]` Action Button
+- **Trigger & Dismiss Rules**:
+- **Controls, Options & Exact Ranges**:
+  - Control A: `min=2`, `max=10`, `default=4` (`Consts.ts:18`) `[CONFIRMED]` `[TBD]`
+- **Special Rules**:
+  - ...
 
-### Exact Dimensions, Spacing, Typography, and Color Table
+## 3. Visual UX Specification
+
+### Required Screenshots and Annotated Visuals
+
+- [ ] Default / Main View: `[NEEDS_SCREENSHOT]` (replace with `![Default View](../assets/<domain>-default-annotated.png)` once annotated)
+- [ ] Secondary Popup / Alternate Mode: `[NEEDS_SCREENSHOT]`
+
+### Exact Dimensions, Spacing, Typography, and Colors
 
 | Callout | Element | Size & Constraints (W x H) | Spacing & Radius | Light / Dark Color (Token + Hex) | Typography / Icon | States (Normal / Selected / Disabled / Hover) | Evidence | Confidence | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `[1]` | Root Container | `W: 100%`, `H: 56vp` | `padding: 0 16vp`, `radius: 12vp` | Light: `bg_surface` (`#FFFFFF`), Dark: `#1C1C1E` | - | Shadow on floating mode | `Style.ts:20`, `color.json:8` | `[CONFIRMED]` | `[TBD]` |
-| `[2]` | Header Title | `W: flex(1)`, `H: auto` | `marginRight: 8vp` | Light: `#111111`, Dark: `#F5F5F7` | `16fp`, Medium, 1-line ellipsis | 40% opacity when disabled | `Header.ts:42` | `[UNKNOWN]` | `[TBD]` |
+| `[1]` | Root Container | `W: 512vp`, `H: 112vp` | `padding: 0 32vp`, `radius: 32vp` | Light: `#FFFFFF`, Dark: `#1C1C1E` | - | Outer shadow on floating mode | `Style.ts:20` | `[CONFIRMED]` | `[TBD]` |
+| `[2]` | Dynamic Label | `W: flex(1)`, `H: auto` | `marginRight: 8vp` | Light: `#111111`, Dark: `#F5F5F7` | `16fp`, Medium | 40% opacity when disabled | `Header.ts:42` | `[UNKNOWN]` | `[TBD]` |
 
-## 4. UI State Matrix and Concurrency / Interruption Conflicts
+## 4. UI State Coverage and Concurrency Rules
 
 ### Six-State Coverage
 
-| Component / Area | Default | Loading | Empty | Error | Disabled | Boundary / Overflow | Evidence |
+| Area / View | Default | Loading | Empty | Error | Disabled | Boundary / Overflow | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Item List | Populated rows | Skeleton shimmer | Empty state | Retry banner | - | Scrollable; safe-area inset | `List.ts:90` |
+| Main List | Populated | None (missing) | Empty state | Fallback | Dimmed | Scrollable with fade edge | `List.ts:90` |
 
-### Cross-State Concurrency and Interruption Matrix
+### Concurrency and Interruption Rules
 
-| Active State / Action | Interrupting Event | Observed Behavior | Evidence | Confidence | Decision |
+| Active User Action | Interrupting Event | Required Business Behavior | Evidence | Confidence | Decision |
 | --- | --- | --- | --- | --- | --- |
-| Dragging overlay | Screen rotation / resize | Cancels drag and snaps to nearest edge | `Drag.ts:154` | `[CONFIRMED]` | `[TBD]` |
-| Sub-menu open | External command | Dismisses sub-menu before applying command | `Menu.ts:77` | `[INFERRED]` | `[TBD]` |
+| Dragging panel | Screen resize / rotation | Cancels drag and snaps to nearest edge | `Drag.ts:154` | `[CONFIRMED]` | `[TBD]` |
 
-## 5. Persistence Schema (If Applicable)
+## 5. Human Verification and Screenshot Requests (3-5 Items)
 
-| Storage Key | Type & Structure | Default | Scope (Global / Per-Item / Session) | Write Trigger | Evidence | Decision |
-| --- | --- | --- | --- | --- | --- | --- |
-| `ui_scroll_x` | `number` (vp) | `0` | Global | On scroll end | `Store.ts:61` | `[TBD]` |
-
-## 6. Implicit Logic and Legacy Hack Radar
-
-| Observed Code Behavior | Location | Why It Looks Suspicious | Confidence | Decision |
-| --- | --- | --- | --- | --- |
-| `setTimeout(..., 300)` before scroll | `List.ts:188` | Likely layout timing workaround | `[INFERRED]` | `[TBD]` |
-
-## 7. Human Verification Questionnaire (3-5 Questions)
-
-1. **[Logic / Precedence]**: In `file:line`, `X` happens when `A` and `B` are both set. Keep (`[KEEP]`) or fix (`[FIX]`)?
-2. **[Visual / Dynamic Size]**: Callout `[2]` uses dynamic height. Please provide a Layout Inspector value if exact parity is required.
-3. **[Dead Code]**: Branch `Z` appears unreachable. Triggered externally or safe to `[DROP]`?
+1. **[Visual Screenshots Required]**: Please upload screenshots for: (a) Main View, (b) Secondary Popup (or confirm `[VISUAL_SKIPPED]` if visuals are not needed for this domain).
+2. **[Business Intent]**: In `file:line`, behavior X occurs. Is this an intended product rule (`[KEEP]`) or a legacy bug (`[FIX]`)?
 ```
 
-## 4. Clean Handoff Spec (`specs/FINAL-SPEC.md`)
+## 4. Isolated Legacy Implementation Notes (`specs/99-legacy-migration-notes.md`)
 
-Generate in Phase 4 once all modules are `LOCKED`:
+Keep all old-architecture details here so they never clutter business specs:
 
-- Strip `[CONFIRMED]`, `[INFERRED]`, `[TBD]`, raw `file:line` audit clutter, and answered questionnaires.
-- Exclude `[DROP]` items (summarize them in a brief "Removed Legacy Behaviors" appendix only if useful for QA).
+```markdown
+# Legacy Implementation and Migration Notes
+
+## Internal State Wiring and Global Keys
+
+| Mechanism | Key / Symbol | Location | Migration Note |
+| --- | --- | --- | --- |
+| Global state key | `exampleKey` | `Shell.ts:47` | Replace with scoped store during rewrite |
+
+## Legacy Hacks, Timing Workarounds, and Suspected Bugs
+
+| Observed Implementation | Location | Risk / Why Suspicious | Confidence | Decision |
+| --- | --- | --- | --- | --- |
+| `setInterval(..., 500)` polling | `Btn.ts:80` | Check if newer platform offers push listener | `[INFERRED]` | `[KEEP]` (behavior) |
+
+## Platform Bridges, Telemetry, and Dead Code
+
+- List native bridges, analytics/logging hooks, and deprecated storage keys here.
+```
+
+## 5. Clean Handoff Spec (`specs/FINAL-SPEC.md`)
+
+Generate only after **100%** of domains in `00-feature-map.md` are `LOCKED`:
+
+- Strip `[CONFIRMED]`, `[INFERRED]`, `[TBD]`, raw `file:line` clutter, and answered questionnaires.
+- Exclude `[DROP]` items and internal implementation noise (keep a link to `99-legacy-migration-notes.md` for engineering reference).
 - Include:
   1. Table of Contents
-  2. Glossary and Design Tokens (`01-global-rules.md` + `02-design-tokens.md`)
-  3. System Overview and External Contracts
-  4. Module-by-Module Functional & Annotated UX Specifications (clearly marking planned `[FIX]` improvements versus `[KEEP]` regression baselines)
-  5. Global Rules Summary and Remaining Verification Risks (any unresolved `[UNKNOWN]` items)
+  2. Product Overview & Business Glossary
+  3. External Contracts (Props / Events / Commands & Precedence)
+  4. Domain-by-Domain Business & Annotated UX Specifications (with embedded `assets/*.png` images and clear `[FIX]` callouts where planned behavior differs from legacy)
+  5. Global Business Rules, Persistence Requirements, and Design Tokens
