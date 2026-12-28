@@ -19,7 +19,7 @@ Read messy or legacy source code (paired with user-supplied screenshots) to prod
 2. **Organize by business capability, expand every sub-view**: Structure the spec by product/business domain (e.g., Layout Modes, Core Tools, Color System, Settings, Persistence, Global Rules), never by source filename. Every interactive screen, popup, modal, menu, or sub-tool must be explicitly expanded with its controls, parameter ranges, and rules; never fold sub-views into a parent summary line.
 3. **100% scope coverage and continuous progression**: Internally account for every source file and subdirectory in the requested scope so no feature or sub-module is missed. Audit one business domain deeply at a time, and automatically advance to the next `PENDING` domain after each confirmation. Never declare discovery complete while any in-scope domain is `PENDING` or `FINAL-SPEC.md` is missing.
 4. **Zero vague quantifiers**: Never write "about N", "threshold", "critical zone", or "varies". Extract exact constants, units (`vp`, `dp`, `px`, `pt`, `%`, `ms`), and boundary operators (`<` vs `<=`). Mark dynamic or uncertain values `[UNKNOWN]`.
-5. **Mandatory visual gate for UI domains**: Extract exact dimensions, spacing, radii, typography, and light/dark colors from code and resource tables (never eyeball pixels from screenshots). For every domain with visible UI, require annotated screenshots via `scripts/annotate_screenshot.py` before locking, unless the user explicitly waives visuals (`[VISUAL_SKIPPED]`).
+5. **Mandatory visual gate with grid-verified annotations**: Extract exact dimensions, spacing, radii, typography, and light/dark colors from code and resource tables (never eyeball pixels from screenshots). For every UI domain, require annotated screenshots before locking (unless the user explicitly waives visuals via `[VISUAL_SKIPPED]`). Always generate a temporary `--grid` overlay to read normalized coordinates, prefer `pointer` (leader line) or `polygon` for rotated/arc/dense elements, and visually inspect the rendered annotation image to correct any offset before embedding.
 
 ## Standard Tags (Working Draft Only)
 
@@ -53,7 +53,7 @@ Audit one business domain at a time (expanding all of its popups, menus, and sub
    - Every secondary popup, modal, menu, and sub-tool expanded with its trigger/dismiss rules, options, defaults, and boundaries.
    - External/host integration capabilities (configuration options, outbound events, inbound commands, and priority rules when options conflict), if the module is a reusable component.
    - Cross-domain interactions and interruption rules described purely in user-visible business terms.
-   - Visual UX section: list all **Required Screenshots** (each layout mode, key state, and popup). When screenshots are provided, run `scripts/annotate_screenshot.py` to generate numbered callout images in `specs/assets/` and embed them (`![...](../assets/...)`) above the exact dimension/color table. If screenshots are missing, tag each missing view `[NEEDS_SCREENSHOT]`.
+   - Visual UX section: list all **Required Screenshots** (each layout mode, key state, and popup). When screenshots are provided: (a) run `scripts/annotate_screenshot.py --grid` and read normalized coordinates from the grid image, (b) render annotations onto the clean original screenshot using `pointer` (for rotated/arc/small elements), `polygon` (for angled regions), or `box` (for large rectangular containers), (c) open and visually inspect the output image, refining coordinates up to 2 passes if any callout is misaligned, then delete the temporary grid image and embed `![...](../assets/...)`. Tag missing views `[NEEDS_SCREENSHOT]`.
 4. Run `scripts/lint_spec.py specs/domains/<domain>-spec.md` to catch vague terms or leaked code paths before presenting the draft.
 
 ### Phase 3: Human Verification and Screenshot Request
@@ -64,7 +64,7 @@ Audit one business domain at a time (expanding all of its popups, menus, and sub
 
 ### Phase 4: Lock, Auto-Advance, and Final Business Spec
 
-1. Apply user decisions to `specs/domains/<domain>-spec.md`, annotate any newly provided screenshots with `scripts/annotate_screenshot.py`, remove dropped behaviors, update `01-global-rules.md`, and mark the domain `LOCKED`.
+1. Apply user decisions to `specs/domains/<domain>-spec.md`, annotate any newly provided screenshots using the grid-and-verify workflow, remove dropped behaviors, update `01-global-rules.md`, and mark the domain `LOCKED`.
 2. Run `scripts/lint_spec.py specs/domains/<domain>-spec.md --strict`. It must pass with zero `[TBD]`, zero `[NEEDS_SCREENSHOT]`, zero leaked `file:line` references, and embedded visuals (or `[VISUAL_SKIPPED]`).
 3. Update `specs/00-feature-map.md`. **If any in-scope domain is still `PENDING`, do NOT declare discovery complete**; report progress (e.g., `Locked 3/7 domains`) and immediately continue auditing the next `PENDING` domain.
 4. Once **100%** of in-scope domains are `LOCKED` (verified via `scripts/lint_spec.py specs/00-feature-map.md --strict`), compile `specs/FINAL-SPEC.md`: a clean, standalone business and UX specification with Table of Contents, Glossary, External Capabilities (if applicable), all Business Domains with embedded annotated UX images, Global Rules, Persistence Rules, and Design Tokens, stripped of all review tags.
@@ -72,6 +72,6 @@ Audit one business domain at a time (expanding all of its popups, menus, and sub
 ## Gotchas
 
 - **Leaking source code into business docs**: Never write `HwToolBox.ets:695`, `AppStorage`, `PanGesture`, or `setInterval` in the specification. Translate every code mechanism into what the user or integrating app actually experiences.
-- **Collapsing sub-views**: Summarizing a detail popup or settings menu in one sentence omits core business rules. Expand every sub-view completely.
-- **Stopping early**: Never declare completion while any in-scope subdirectory or domain remains `PENDING`.
-- **Skipping screenshots**: Static constants do not replace visual layout anchors. Always enforce the Visual Gate for UI domains.
+- **Blindly guessing screenshot coordinates**: Never estimate coordinates on a blank screenshot or skip inspecting the annotated output. Always read coordinates from `--grid`, use `pointer` for rotated or dense items, and visually verify the output image.
+- **Using AI image-gen to edit real screenshots**: Never redraw real UI screenshots with generative image models (they distort real icons, text, and colors). Always overlay annotations losslessly via `scripts/annotate_screenshot.py`.
+- **Collapsing sub-views or stopping early**: Expand every popup/menu completely and never declare completion while any in-scope domain remains `PENDING`.
