@@ -1,9 +1,9 @@
 ---
-name: project-spec-discovery
+name: spec-discovery
 description: Reverse-engineer and document complete functional, architectural, and UI/UX specifications from messy or legacy codebases before refactoring, regardless of programming language or UI framework (ArkTS, React, Vue, Flutter, SwiftUI, Jetpack Compose, etc.). Use when the user wants to audit a project, clarify all features and UX specs, extract exact UI dimensions/colors/tokens with annotated screenshots, untangle spaghetti UI components, build a refactoring baseline, or verify undocumented behavior before rewriting code. Do not use for writing refactored implementation code directly or making isolated one-off bug fixes.
 ---
 
-# Project Spec Discovery
+# Spec Discovery
 
 Extract verified functional, architectural, and UI/UX specifications from complex or messy codebases to establish an unambiguous refactoring baseline. This workflow prioritizes code evidence, exact constants, causal tracing, and visual anchors over speculation.
 
