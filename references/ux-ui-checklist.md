@@ -1,42 +1,42 @@
-# Business, UI/UX, and Legacy Audit Checklist
+# Business and UX Audit Checklist
 
 Load this checklist during Phase 2 for every business domain.
 
-## 1. Business-First Separation Check
+## 1. Pure Business & UX Language Check (Zero Code Clutter)
 
-Before presenting a domain spec, audit your prose:
+Before presenting any domain spec, verify:
 
-- **Describe behavior from the user and caller perspective**: Say "When the user drags past the edge, the panel collapses into a corner pill" instead of "PanGesture.onActionUpdate calls expandedOverLimit() and sets doShowMinTool=true".
-- **Isolate internal plumbing**: Move framework state keys (`AppStorage`, Redux, MobX), singleton maps, gesture-listener wiring, `setTimeout`/`setInterval` hacks, `try-catch` fallbacks, and telemetry hooks into `specs/99-legacy-migration-notes.md`. Keep only `file:line` in the Evidence column of business tables.
+- **No source paths or line numbers**: Do not write `File.ets:123` or directory paths inside the spec document. Use code internally for verification only.
+- **No internal implementation jargon**: Do not mention framework decorators, `AppStorage`/Redux keys, singleton maps, gesture-listener method names, `setTimeout`/`setInterval` hacks, or `try-catch` blocks. Describe only what the user or host app observes.
+- **Suspected legacy bugs**: If code reveals an odd behavior or defect (e.g., swapped labels, inconsistent colors like `#333333` vs `#323232`), describe the observable behavior in plain business terms, tag `[INFERRED]` `[TBD]`, and ask the user whether to keep, fix, or drop it.
 
 ## 2. Secondary UI and Sub-View Completeness Check
 
-Never hide sub-features inside a summary line:
+Never hide sub-features inside a summary sentence:
 
 - Inventory every dialog, popover, dropdown menu, sheet, tab, and sub-tool owned by the domain.
-- For each sub-view, explicitly document: trigger/dismiss rule, every visible control or option, exact min/max/step/default values, special business rules (e.g., max favorites, eviction policy, first-time onboarding tips), and visual layout.
+- For each sub-view, explicitly document: open/dismiss trigger, every visible control or option, exact `min`/`max`/`step`/`default` values, special business rules (e.g., capacity limits, eviction order, first-time onboarding tips), and visual specs.
 
 ## 3. Anti-Vagueness Check for Constants and Rules
 
 - **Exact Thresholds & Breakpoints**: Record exact numbers, units (`vp`, `dp`, `px`, `pt`, `%`, `ms`), and boundary operators (`<` vs `<=`).
-- **Numeric Ranges & Limits**: Record `min`, `max`, `step`, `default`, and overflow/eviction rules for every slider, list, or cache.
-- **Contract Precedence**: Whenever two config flags, props, or modes can collide, check branch order and record which wins plus invalid-input fallbacks.
+- **Numeric Ranges & Limits**: Record `min`, `max`, `step`, `default`, and overflow/eviction rules for every slider, list, or saved collection.
+- **Conflict Precedence**: Whenever two modes, settings, or host options can collide, state clearly which one wins and what fallback applies when an option is disabled or invalid.
 
 ## 4. Visual UX and Mandatory Screenshot Gate
 
 Follow this source-of-truth hierarchy:
 
-1. **Code & Resource Tables (Exact Values)**: Extract explicit width, height, constraints, padding, margin, radius, shadow, typography, and light/dark colors from code and resource files. Mark `[CONFIRMED]`.
-2. **Annotated Screenshots (Mandatory for UI Domains)**: List every distinct layout mode, key state, and popup under `Required Screenshots`.
-   - If screenshots are available: run `scripts/annotate_screenshot.py` to add numbered callouts (`1`, `2`, `3`) mapped 1-to-1 to the visual table and embed them in the spec.
-   - If screenshots are missing: tag each missing view `[NEEDS_SCREENSHOT]` and explicitly ask the user for them in Phase 3. Never mark a UI domain `LOCKED` without embedded screenshots unless the user explicitly replies to skip (`[VISUAL_SKIPPED]`).
-3. **Runtime / Inspector Fallback**: For dynamically computed sizes (`flex`, `layoutWeight`, `auto`, system defaults), mark `[UNKNOWN]` and ask for a Layout Inspector value only when exact pixel parity matters. Never eyeball pixels from screenshots.
-4. **Token Inconsistency Spotting**: Flag near-duplicate hardcoded colors or spacings (e.g., `#333333` vs `#323232`) as `[INFERRED]` so the user can decide whether to normalize (`[FIX]`).
+1. **Extract exact values from code and resources**: Pull explicit width, height, constraints, padding, margin, radius, shadow, typography, and light/dark colors from code and resource tables.
+2. **Enforce annotated screenshots for UI domains**: List every distinct layout mode, key state, and popup under `Required Screenshots`.
+   - When screenshots are provided: run `scripts/annotate_screenshot.py` to add numbered callouts (`1`, `2`, `3`) mapped 1-to-1 to the visual table and embed them in the spec.
+   - When screenshots are missing: tag each missing view `[NEEDS_SCREENSHOT]` and explicitly ask the user for them in Phase 3. Never mark a UI domain `LOCKED` without embedded screenshots unless the user explicitly replies to skip (`[VISUAL_SKIPPED]`).
+3. **Dynamic sizes**: For dynamically computed sizes (`flex`, `auto`, system default height), mark `[UNKNOWN]` and request a Layout Inspector reading only if exact pixel parity matters. Never eyeball pixels from screenshots.
 
-## 5. Six-State Coverage and Concurrency Check
+## 5. Six-State Coverage and Interruption Check
 
 Verify each view handles:
 
 - **Six States**: Default, Loading, Empty, Error, Disabled/Read-Only, and Boundary/Overflow (small/large viewports, orientation, foldables, safe areas, dark mode, RTL, font scaling). Explicitly note missing states.
 - **Concurrency & Interruptions**: Overlapping gestures, rapid taps (debounce/throttle), popup mutual exclusion, keyboard/stylus/hardware shortcuts, and system interruptions (resize, rotation, screen lock, app backgrounding, external commands).
-- **Hidden Cross-File Side Effects**: Trace `Trigger -> State Change -> External/Engine/Storage Side Effect -> Downstream UI Update` across files, then express the resulting rule in plain business language.
+- **End-to-End Business Effects**: Internally trace cross-file side effects (`Trigger -> State -> Storage / Engine / Other Views`) so nothing is missed, then write the resulting rule purely in user-visible business terms.
